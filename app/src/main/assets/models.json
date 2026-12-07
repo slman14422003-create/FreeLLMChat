@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "providers": [
     {
       "id": "gemini",
@@ -1051,25 +1051,6 @@
       "rpm": 20,
       "caps": [
         "fast",
-        "long_context"
-      ]
-    },
-    {
-      "id": "recursive/flint-v1.0:free",
-      "provider": "openrouter",
-      "displayName": "recursive/flint-v1.0:free",
-      "priority": 206,
-      "contextWindow": 262000,
-      "modes": [
-        "code",
-        "smart"
-      ],
-      "vision": false,
-      "reasoning": false,
-      "trainsOnData": true,
-      "rpm": 20,
-      "caps": [
-        "code",
         "long_context"
       ]
     },
