@@ -18,7 +18,13 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
+import com.freellm.chat.ui.fxOn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -129,75 +135,99 @@ fun LiveScreen(
         else -> stringResource(R.string.live_listening)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(cs.background)
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = Spacing.xxl, vertical = Spacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            stringResource(R.string.live_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = cs.onSurfaceVariant
-        )
-        Spacer(Modifier.height(Spacing.xs))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+    val fx = fxOn()
+    Box(Modifier.fillMaxSize().background(cs.background)) {
+        if (fx) LiveBackdrop(state, if (muted) 0f else level, Modifier.fillMaxSize())
         Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars)
+                .padding(horizontal = Spacing.xxl, vertical = Spacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Orb(state = state, level = if (muted) 0f else level)
-            Spacer(Modifier.height(Spacing.xxl))
-            val previous = if (state == LiveState.Speaking) lines.dropLast(1).takeLast(2) else emptyList()
-            previous.forEachIndexed { i, line ->
-                val a = if (i == previous.lastIndex) 0.4f else 0.25f
-                LineText(line, a, MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(Spacing.sm))
-            }
-            LineText(caption, 1f, MaterialTheme.typography.titleMedium)
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.lg),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CircleButton(
-                onClick = { session.toggleMute() },
-                size = 64.dp,
-                background = if (muted) cs.primary else surfaceHigh()
+            Text(
+                stringResource(R.string.live_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = cs.onSurfaceVariant
+            )
+            Spacer(Modifier.height(Spacing.xs))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    if (muted) Icons.Outlined.MicOff else Icons.Filled.Mic,
-                    stringResource(if (muted) R.string.live_unmute else R.string.live_mute),
-                    Modifier.size(28.dp),
-                    tint = if (muted) cs.onPrimary else cs.onSurface
-                )
+                Orb(state = state, level = if (muted) 0f else level, size = if (fx) 220.dp else 260.dp)
+                Spacer(Modifier.height(Spacing.xxl))
+                val previous = if (state == LiveState.Speaking) lines.dropLast(1).takeLast(2) else emptyList()
+                previous.forEachIndexed { i, line ->
+                    val a = if (i == previous.lastIndex) 0.4f else 0.25f
+                    LineText(line, a, MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(Spacing.sm))
+                }
+                if (fx) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 132.dp), contentAlignment = Alignment.TopCenter) {
+                        LiveWords(
+                            text = if (state == LiveState.Thinking) "" else caption,
+                            perWordMs = if (state == LiveState.Speaking) 320 else 140,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 36.sp),
+                            color = cs.onBackground.copy(alpha = if (state == LiveState.Listening) 0.8f else 1f)
+                        )
+                    }
+                } else {
+                    LineText(caption, 1f, MaterialTheme.typography.titleMedium)
+                }
             }
-            CircleButton(
-                onClick = { endNow() },
-                size = 64.dp,
-                background = StatusColors.Dead
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = Spacing.lg)
+                    .then(
+                        if (fx) {
+                            Modifier
+                                .clip(RoundedCornerShape(40.dp))
+                                .background(cs.surfaceContainerHigh.copy(alpha = 0.6f))
+                                .padding(vertical = Spacing.md)
+                        } else {
+                            Modifier
+                        }
+                    ),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.CallEnd, stringResource(R.string.live_end), Modifier.size(28.dp), tint = Color.White)
-            }
-            CircleButton(
-                onClick = onVoiceEngine,
-                size = 64.dp,
-                background = surfaceHigh()
-            ) {
-                Icon(
-                    Icons.Outlined.RecordVoiceOver,
-                    stringResource(R.string.voice_engine_title),
-                    Modifier.size(28.dp),
-                    tint = cs.onSurface
-                )
+                CircleButton(
+                    onClick = { session.toggleMute() },
+                    size = 64.dp,
+                    background = if (muted) cs.primary else surfaceHigh()
+                ) {
+                    Icon(
+                        if (muted) Icons.Outlined.MicOff else Icons.Filled.Mic,
+                        stringResource(if (muted) R.string.live_unmute else R.string.live_mute),
+                        Modifier.size(28.dp),
+                        tint = if (muted) cs.onPrimary else cs.onSurface
+                    )
+                }
+                CircleButton(
+                    onClick = { endNow() },
+                    size = 64.dp,
+                    background = StatusColors.Dead
+                ) {
+                    Icon(Icons.Filled.CallEnd, stringResource(R.string.live_end), Modifier.size(28.dp), tint = Color.White)
+                }
+                CircleButton(
+                    onClick = onVoiceEngine,
+                    size = 64.dp,
+                    background = surfaceHigh()
+                ) {
+                    Icon(
+                        Icons.Outlined.RecordVoiceOver,
+                        stringResource(R.string.voice_engine_title),
+                        Modifier.size(28.dp),
+                        tint = cs.onSurface
+                    )
+                }
             }
         }
     }

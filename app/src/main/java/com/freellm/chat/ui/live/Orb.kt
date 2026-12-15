@@ -26,9 +26,15 @@ import androidx.compose.ui.unit.dp
 import com.freellm.chat.ui.LiveColors
 import com.freellm.chat.ui.LocalReduceMotion
 import com.freellm.chat.ui.Motion
+import com.freellm.chat.ui.fxOn
 
 @Composable
 fun Orb(state: LiveState, level: Float, modifier: Modifier = Modifier, size: Dp = 260.dp) {
+    if (fxOn()) LayeredOrb(state, level, modifier, size) else PlainOrb(state, level, modifier, size)
+}
+
+@Composable
+private fun PlainOrb(state: LiveState, level: Float, modifier: Modifier = Modifier, size: Dp = 260.dp) {
     val reduce = LocalReduceMotion.current
     val target = when (state) {
         LiveState.Thinking -> LiveColors.Thinking

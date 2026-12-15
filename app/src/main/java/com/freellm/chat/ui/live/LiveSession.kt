@@ -166,7 +166,19 @@ class LiveSession(
 
     private fun onPartial(text: String) {
         failures = 0
-        if (stateFlow.value == LiveState.Listening) captionFlow.value = text
+        when (stateFlow.value) {
+            LiveState.Listening -> captionFlow.value = text
+            LiveState.Speaking -> if (isUserSpeech(text)) bargeIn()
+            else -> Unit
+        }
+    }
+
+    private fun norm(s: String): String = s.filter { it.isLetterOrDigit() }.lowercase()
+
+    private fun isUserSpeech(text: String): Boolean {
+        val heard = norm(text)
+        if (heard.length < MIN_BARGE_CHARS) return false
+        return !norm(recentFlow.value.joinToString("")).contains(heard)
     }
 
     private fun onFinal(text: String) {
@@ -205,13 +217,13 @@ class LiveSession(
     }
 
     private fun checkBarge(level: Float, now: Long) {
-        if (level <= 0.35f) {
+        if (level <= BARGE_LEVEL) {
             bargeSince = -1L
             return
         }
         if (bargeSince < 0) {
             bargeSince = now
-        } else if (now - bargeSince >= 300) {
+        } else if (now - bargeSince >= BARGE_HOLD_MS) {
             bargeIn()
         }
     }
@@ -284,5 +296,11 @@ class LiveSession(
     private fun afterSpeech() {
         watchdog?.cancel()
         beginListening()
+    }
+
+    private companion object {
+        const val BARGE_LEVEL = 0.92f
+        const val BARGE_HOLD_MS = 900L
+        const val MIN_BARGE_CHARS = 4
     }
 }

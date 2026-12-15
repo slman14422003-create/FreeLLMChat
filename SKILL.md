@@ -283,3 +283,10 @@ description: Progress log and working notes for the FreeLLMChat Android project 
 - Streaming: GlowStar with cycling thinking text, word fade through rememberFadeTail, SwitchChip on model switch.
 - Images: ScanOverlay on the user thumbnail and GradientProgress under the waiting row.
 - ModelSheet: providers and models sorted ready, cooling, then dead.
+
+## Live voice cut fix
+- LiveSession no longer interrupts the reply on low mic loudness (old gate 0.35 for 300 ms fired on room noise and speaker echo). Barge-in now needs recognized user speech (4+ letters, not a substring of the last spoken sentences) or very loud input (above 0.92 for 900 ms).
+
+## Live screen redesign
+- ui/live/LiveFx.kt: LiveBackdrop (state-colored glow rising from the bottom, driven by mic level), LayeredOrb (three orbiting blobs, rings when speaking or when the mic is loud, sweep while thinking), LiveWords (large text revealed word by word).
+- Orb() uses LayeredOrb when fxOn() and the old drawing (PlainOrb) otherwise. LiveScreen keeps the same three buttons, now inside a translucent pill; the old two-line text stays when effects are off.
