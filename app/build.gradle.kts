@@ -1,4 +1,5 @@
 import java.time.Duration
+import java.net.URL
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -48,7 +49,7 @@ val fetchSherpa by tasks.registering {
             File(src, "Tts.kt").copyTo(File(kt, "Tts.kt"), overwrite = true)
         } else {
             fun download(url: String, dest: File) {
-                java.net.URL(url).openStream().use { input -> dest.outputStream().use { out -> input.copyTo(out) } }
+                URL(url).openStream().use { input -> dest.outputStream().use { out -> input.copyTo(out) } }
             }
             val tar = File(temporaryDir, "sherpa-android.tar.bz2")
             download("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$version/sherpa-onnx-v$version-android.tar.bz2", tar)
