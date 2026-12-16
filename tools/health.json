@@ -1,6 +1,5 @@
 {
   "runs": [
-    "2026-11-30",
     "2026-12-01",
     "2026-12-03",
     "2026-12-04",
@@ -13,7 +12,8 @@
     "2026-12-11",
     "2026-12-12",
     "2026-12-13",
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-16"
   ],
   "streaks": {
     "kilo/poolside/laguna-s-2.1:free": 3,
@@ -32,20 +32,20 @@
     "gemini/gemini-2.5-flash-lite"
   ],
   "latency": {
-    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": 3853,
-    "kilo/kilo-auto/free": 1183,
-    "ovh/Qwen3.8-27B": 1038,
-    "ovh/gpt-oss-120b": 271,
-    "ovh/Meta-Llama-3_3-70B-Instruct": 395,
-    "ovh/Mistral-Small-3.2-24B-Instruct-2506": 1027,
-    "ovh/gpt-oss-20b": 261,
-    "llm7/gpt-oss:20b": 876,
-    "llm7/minimax-m2.7": 949,
+    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": 3056,
+    "kilo/kilo-auto/free": 928,
+    "ovh/Qwen3.8-27B": 936,
+    "ovh/gpt-oss-120b": 324,
+    "ovh/Meta-Llama-3_3-70B-Instruct": 330,
+    "ovh/Mistral-Small-3.2-24B-Instruct-2506": 830,
+    "ovh/gpt-oss-20b": 265,
+    "llm7/gpt-oss:20b": 737,
+    "llm7/minimax-m2.7": 784,
     "llm7/codestral-latest": 400,
     "llm7/mistral-Nemo-Instruct-2407": 391,
     "llm7/nemotron-3-nano:30b": 3145,
-    "kilo/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": 1335,
-    "ovh/Qwen3.5-397B-A17B": 530,
-    "kilo/openrouter/free": 1866
+    "kilo/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": 1049,
+    "ovh/Qwen3.5-397B-A17B": 545,
+    "kilo/openrouter/free": 1648
   }
 }
