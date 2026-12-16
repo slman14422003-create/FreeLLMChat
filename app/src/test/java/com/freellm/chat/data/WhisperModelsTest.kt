@@ -32,7 +32,7 @@ class WhisperModelsTest {
     }
 
     @Test fun defaultModelExists() {
-        assertEquals(ModelLevel.BALANCED_Q, ModelStore.levelOf(ModelStore.DEFAULT))
+        assertEquals(ModelLevel.ACCURATE_Q, ModelStore.levelOf(ModelStore.DEFAULT))
         assertNull(ModelStore.levelOf("nope"))
     }
 
