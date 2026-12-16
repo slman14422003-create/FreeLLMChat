@@ -308,3 +308,4 @@ description: Progress log and working notes for the FreeLLMChat Android project 
 - Models: Qwen3-0.6B.litertlm (586 MB, default for 4 GB phones, thinking disabled with /no_think) and gemma-4-E2B-it.litertlm (2.6 GB); a custom .litertlm can be imported. LocalPrompt compacts the system prompt (head and tail) and the history to about 2400 characters.
 - LiveSession.start preloads the local engines. Settings > Local AI (route local_ai) holds the mode, voices and models.
 - Not compiled or run on a device in the environment that wrote this; verify the Kotlin API names of sherpa-onnx and LiteRT-LM first if the build fails.
+- Toolchain: litertlm-android 0.18.0 ships Kotlin 2.4 metadata, so the build moved to Kotlin 2.4.21, KSP 2.3.11 (versions are no longer tied to Kotlin), AGP 8.13.0, Gradle 8.13, Room 2.8.4, kotlinx-serialization 1.9.0, coroutines 1.11.0 and compileSdk 36. The old android.kotlinOptions block became a top-level kotlin { compilerOptions } block.
