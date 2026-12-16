@@ -29,6 +29,20 @@ import com.freellm.chat.data.dictation.DictationPolicy
 import com.freellm.chat.data.dictation.SystemDictation
 import com.freellm.chat.data.dictation.VoiceInputMode
 import com.freellm.chat.data.dictation.WhisperDictation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.freellm.chat.R
+import com.freellm.chat.data.dictation.DownloadResult
+import com.freellm.chat.data.dictation.ModelLevel
+import com.freellm.chat.data.dictation.WhisperNative
 import kotlinx.coroutines.launch
 
 @Stable
@@ -52,8 +66,8 @@ internal fun rememberDictation(
 ): DictationHandle {
     val ctx = LocalContext.current
     val app = remember { ctx.applicationContext as FreeLlmApp }
-    val mode by app.settings.voiceInput.collectAsStateWithLifecycle(initialValue = "system")
-    val selected by app.settings.whisperModel.collectAsStateWithLifecycle(initialValue = "BALANCED_Q")
+    val mode by app.settings.voiceInput.collectAsStateWithLifecycle(initialValue = "offline")
+    val selected by app.settings.whisperModel.collectAsStateWithLifecycle(initialValue = "ACCURATE_Q")
     val selectedNow by rememberUpdatedState(selected)
     val system = remember { SystemDictation(ctx.applicationContext) }
     val offline = remember { WhisperDictation { app.whisper.resolve(selectedNow) } }
@@ -94,13 +108,70 @@ internal fun rememberDictation(
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) begin() else denied()
     }
+    var offer by remember { mutableStateOf(false) }
+    val downloadProgress by app.whisper.progress.collectAsStateWithLifecycle()
+    val downloadResult by app.whisper.result.collectAsStateWithLifecycle()
+
+    fun startOrAsk() {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) begin()
+        else ask.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    LaunchedEffect(downloadResult) {
+        val r = downloadResult
+        if (offer && r != null) {
+            app.whisper.result.value = null
+            if (r == DownloadResult.OK) {
+                offer = false
+                startOrAsk()
+            } else {
+                failed()
+            }
+        }
+    }
+
+    if (offer) {
+        val p = downloadProgress
+        AlertDialog(
+            onDismissRequest = { if (p == null) offer = false },
+            title = { Text(stringResource(R.string.voice_offer_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.voice_offer_body, (ModelLevel.ACCURATE_Q.approxBytes shr 20).toInt()))
+                    if (p != null) {
+                        val frac = if (p.total > 0) (p.done.toFloat() / p.total).coerceIn(0f, 1f) else 0f
+                        GradientProgress(Modifier.fillMaxWidth(), frac)
+                        Text((frac * 100).toInt().toString() + "%", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            },
+            confirmButton = {
+                if (p == null) {
+                    TextButton(onClick = {
+                        app.whisper.result.value = null
+                        app.whisper.startDownload(app.appScope, ModelLevel.ACCURATE_Q)
+                    }) { Text(stringResource(R.string.whisper_download)) }
+                } else {
+                    TextButton(onClick = { app.whisper.cancelDownload() }) { Text(stringResource(R.string.whisper_cancel)) }
+                }
+            },
+            dismissButton = {
+                if (p == null) {
+                    TextButton(onClick = {
+                        offer = false
+                        startOrAsk()
+                    }) { Text(stringResource(R.string.voice_offer_system)) }
+                }
+            }
+        )
+    }
 
     LaunchedEffect(system, offline) {
         for (e in listOf<DictationEngine>(system, offline)) {
             launch { e.partial.collect { text(joinText(base, it)) } }
             launch {
                 e.final.collect {
-                    text(joinText(base, it))
+                    if (it.isNotBlank()) text(joinText(base, it))
                     listening = false
                     level = 0f
                 }
@@ -128,8 +199,8 @@ internal fun rememberDictation(
             level = { level },
             toggle = {
                 if (listening) active.stop()
-                else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) begin()
-                else ask.launch(Manifest.permission.RECORD_AUDIO)
+                else if (VoiceInputMode.parse(modeNow) == VoiceInputMode.OFFLINE && !app.whisper.anyInstalled() && WhisperNative.available()) offer = true
+                else startOrAsk()
             },
             cancel = {
                 system.cancel()

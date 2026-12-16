@@ -25,6 +25,17 @@ import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 class FreeLlmApp : Application() {
+    fun localized(): android.content.Context {
+        val stored = getSharedPreferences("ui_prefs", android.content.Context.MODE_PRIVATE).getString("lang", null)
+        val lang = com.freellm.chat.data.UiLang.resolve(stored, com.freellm.chat.data.UiLang.device())
+        if (lang == "system") return this
+        val locale = java.util.Locale(lang)
+        val cfg = android.content.res.Configuration(resources.configuration)
+        cfg.setLocale(locale)
+        cfg.setLayoutDirection(locale)
+        return createConfigurationContext(cfg)
+    }
+
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + com.freellm.chat.data.CrashLog.guard)
 
     val netState: com.freellm.chat.data.NetState by lazy { com.freellm.chat.data.NetState(this) }
@@ -63,13 +74,17 @@ class FreeLlmApp : Application() {
     val local: com.freellm.chat.data.LocalPrefs by lazy { com.freellm.chat.data.LocalPrefs(this) }
     val usage: UsagePrefs by lazy { UsagePrefs(this) }
     val ratings: com.freellm.chat.data.ModelRatings by lazy { com.freellm.chat.data.ModelRatings(usage) }
+    val localAi: com.freellm.chat.data.local.LocalAi by lazy {
+        com.freellm.chat.data.local.LocalAi(this, http, settings).also { it.track(appScope) }
+    }
     val router: Router by lazy {
         Router(
-            client,
+            com.freellm.chat.data.local.HybridTransport(client, localAi.llm),
             config = com.freellm.chat.domain.RouterConfig(firstTokenTimeoutMs = 10_000, idleTimeoutMs = 15_000, hedgeMs = 3_000),
             limiter = UsageLimiter(usage),
             failLog = com.freellm.chat.domain.FailureLog(usage)
         ).also { r ->
+            r.localFirst = { netState.network == null }
             r.onOutcome = { k, ok, ms -> ratings.outcome(k, ok, ms) }
             restoreRouter(r)
             r.onStateChanged = { scheduleSave(r) }
@@ -134,7 +149,7 @@ class FreeLlmApp : Application() {
     val workspace: com.freellm.chat.data.Workspace by lazy { com.freellm.chat.data.Workspace(java.io.File(filesDir, "workspaces")) }
     val toolHost: com.freellm.chat.data.AppToolHost by lazy { com.freellm.chat.data.AppToolHost(this) }
     val toolRunner: com.freellm.chat.domain.ToolRunner by lazy { com.freellm.chat.domain.ToolRunner(router, toolHost) }
-    val manager: ProviderManager by lazy { ProviderManager(catalog, settings, secrets, client, router) }
+    val manager: ProviderManager by lazy { ProviderManager(catalog, settings, secrets, client, router, localAi) }
 
     override fun onCreate() {
         super.onCreate()

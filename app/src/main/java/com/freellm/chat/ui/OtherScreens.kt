@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Lock
@@ -113,7 +114,7 @@ private fun ChoiceDialog(
 }
 
 @Composable
-fun SettingsScreen(app: FreeLlmApp, onBack: () -> Unit, onProviders: () -> Unit, onUsage: () -> Unit, onBrain: () -> Unit, onSearch: () -> Unit, onAbout: () -> Unit, onPrivacy: () -> Unit, onTools: () -> Unit = {}, onDiag: () -> Unit = {}, onHealth: () -> Unit = {}, onWhisper: () -> Unit = {}, onVoiceEngine: () -> Unit = {}, onWipeChats: () -> Unit = {}) {
+fun SettingsScreen(app: FreeLlmApp, onBack: () -> Unit, onProviders: () -> Unit, onUsage: () -> Unit, onBrain: () -> Unit, onSearch: () -> Unit, onAbout: () -> Unit, onPrivacy: () -> Unit, onTools: () -> Unit = {}, onDiag: () -> Unit = {}, onHealth: () -> Unit = {}, onWhisper: () -> Unit = {}, onLocalAi: () -> Unit = {}, onVoiceEngine: () -> Unit = {}, onWipeChats: () -> Unit = {}) {
     val cs = MaterialTheme.colorScheme
     val theme by app.settings.theme.collectAsStateWithLifecycle(initialValue = "system")
     val voiceInput by app.settings.voiceInput.collectAsStateWithLifecycle(initialValue = "system")
@@ -737,6 +738,12 @@ fun SettingsScreen(app: FreeLlmApp, onBack: () -> Unit, onProviders: () -> Unit,
                     stringResource(R.string.whisper_title),
                     stringResource(R.string.whisper_row_desc),
                     onClick = onWhisper
+                )
+                SettingsRow(
+                    Icons.Outlined.Memory,
+                    stringResource(R.string.local_ai_title),
+                    stringResource(R.string.local_ai_row_desc),
+                    onClick = onLocalAi
                 )
                 SettingsRow(
                     Icons.Outlined.RecordVoiceOver,

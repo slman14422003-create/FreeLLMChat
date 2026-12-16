@@ -36,7 +36,8 @@ class ProviderManager(
     private val settings: SettingsStore,
     private val secrets: SecretStore,
     private val client: OpenAiClient,
-    private val router: Router
+    private val router: Router,
+    private val localAi: com.freellm.chat.data.local.LocalAi? = null
 ) {
     private val enabledIds: Flow<Set<String>> = combine(
         catalog.catalog,
@@ -104,9 +105,16 @@ class ProviderManager(
         val statuses = settings.statuses.first()
         val today = LocalDate.now()
         val proxy = settings.proxyUrl.first()
-        val key = listOf(cat, enabled, avoid, order, statuses, today, proxy, secrets.changes.value)
+        val localT = localAi?.target()
+        val localOnly = localT != null && localAi?.mode == com.freellm.chat.data.local.LocalMode.ONLY
+        val key = listOf(cat, enabled, avoid, order, statuses, today, proxy, secrets.changes.value, localT?.key, localOnly)
         built?.let { if (it.key == key) return@withContext it.targets }
-        val fresh = buildTargets(cat, enabled, avoid, order, statuses, today, proxy)
+        val remote = buildTargets(cat, enabled, avoid, order, statuses, today, proxy)
+        val fresh = when {
+            localT == null -> remote
+            localOnly -> listOf(localT)
+            else -> remote + localT
+        }
         built = Built(key, fresh)
         fresh
     }

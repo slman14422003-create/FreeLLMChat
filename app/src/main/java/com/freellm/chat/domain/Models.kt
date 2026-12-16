@@ -73,6 +73,8 @@ data class Target(
     override fun toString(): String = "Target($key)"
 }
 
+const val LOCAL_PROVIDER = "local"
+
 enum class ChatMode { AUTO, FAST, SMART, CODE, PINNED }
 
 interface ChatTransport {

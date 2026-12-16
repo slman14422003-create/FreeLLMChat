@@ -292,8 +292,8 @@
       "vision": false,
       "reasoning": true,
       "trainsOnData": false,
-      "rpm": 10,
-      "rpd": 100,
+      "rpm": 30,
+      "rpd": 1000,
       "caps": [
         "code",
         "reasoning",
@@ -330,8 +330,8 @@
       "vision": true,
       "reasoning": false,
       "trainsOnData": false,
-      "rpm": 10,
-      "rpd": 100,
+      "rpm": 30,
+      "rpd": 1000,
       "caps": [
         "fast",
         "arabic"
@@ -498,8 +498,8 @@
       "vision": false,
       "reasoning": true,
       "trainsOnData": false,
-      "rpm": 10,
-      "rpd": 100,
+      "rpm": 30,
+      "rpd": 1000,
       "caps": [
         "fast",
         "reasoning",

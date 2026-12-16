@@ -395,7 +395,7 @@ class Router(
             ChatMode.CODE -> "code"
             else -> null
         }
-        return groupKeys(pool.sortedWith(
+        return localLast(groupKeys(pool.sortedWith(
             compareBy<Target>(
                 { if (req.adaptive && stats.lastResort(it.key)) 1 else 0 },
                 { if (req.estimatedTokens > 0 && !RequestFitter.fits(it, req.estimatedTokens)) 1 else 0 },
@@ -413,7 +413,16 @@ class Router(
                 { if (req.adaptive) stats.latencyBucket(it.key) else 0 },
                 { it.providerRank }
             )
-        ))
+        )))
+    }
+
+    var localFirst: () -> Boolean = { false }
+
+    private fun localLast(list: List<Target>): List<Target> {
+        val local = list.filter { it.providerId == LOCAL_PROVIDER }
+        if (local.isEmpty() || local.size == list.size) return list
+        val rest = list.filter { it.providerId != LOCAL_PROVIDER }
+        return if (localFirst()) local + rest else rest + local
     }
 
     private fun slow(t: Target): Boolean =
@@ -457,7 +466,7 @@ class Router(
 
     private fun pickHedge(ordered: List<Target>, t: Target, consumed: Set<String>, sameProviderOk: Boolean): Target? {
         val rest = ordered.dropWhile { it.key != t.key }.drop(1).filter {
-            it.key !in consumed && health.blockedUntil(it, clock()) == null && limiter.blockedUntil(it, clock()) == null &&
+            it.key !in consumed && it.providerId != LOCAL_PROVIDER && health.blockedUntil(it, clock()) == null && limiter.blockedUntil(it, clock()) == null &&
                 limiter.pressure(it, clock()) < HEDGE_PICK_PRESSURE &&
                 (routes.directAllowed(it) || routes.route(it) == NetRoute.WORKER)
         }

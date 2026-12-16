@@ -290,3 +290,21 @@ description: Progress log and working notes for the FreeLLMChat Android project 
 ## Live screen redesign
 - ui/live/LiveFx.kt: LiveBackdrop (state-colored glow rising from the bottom, driven by mic level), LayeredOrb (three orbiting blobs, rings when speaking or when the mic is loud, sweep while thinking), LiveWords (large text revealed word by word).
 - Orb() uses LayeredOrb when fxOn() and the old drawing (PlainOrb) otherwise. LiveScreen keeps the same three buttons, now inside a translucent pill; the old two-line text stays when effects are off.
+
+## Live listening hang fix
+- SystemDictation.onResults now always emits a final (blank when the recognizer returns nothing); before, an empty result left engineOn true forever and nothing restarted listening. Dictation.kt ignores blank finals but still leaves the listening state.
+- LiveSession: after every spoken reply the recognizer is restarted fresh (afterSpeech uses beginListening(fresh = true)), a 2 s health loop restarts the engine when it has been silent for 6 s or is off during Listening/Speaking, and ERROR_RECOGNIZER_BUSY waits 700 ms and is not counted as a failure.
+
+## Status line, local mic and localized strings
+- FreeLlmApp.localized() returns a context that follows the in-app language; ChatViewModel and Speaker now use it, so router status lines (attempt, adaptive note) no longer fall back to the device language.
+- StatusBlock (Fx.kt): single shimmering status line with a small star, thin gradient progress with percent, and one pill for "try another model" only after the stall delay. The old layout remains when effects are off.
+- Voice input defaults to offline with ACCURATE_Q (small q5_1, about 181 MB, suited to 4 GB RAM phones). The first mic tap without any installed model offers the download in a dialog with progress, or the system service as a fallback.
+
+## Local AI (offline voice chat) and top bar background
+- Chat top bar is transparent; the calm gradient is drawn on a Box around the whole Scaffold (only while the chat is empty), so the status bar and top bar share the chat background.
+- Local TTS: LocalTts (CloudTts, id "local") runs sherpa-onnx through LocalTtsRuntime (single OfflineTts, mutex, released after 90 s idle). Voices: Kareem (Piper VITS) and Nabra (Kokoro Arabic int8), downloaded as .tar.bz2 from the sherpa-onnx tts-models release and extracted by TarExtract (commons-compress) into filesDir/local_tts/<id>. Non-Arabic sentences fall back to system TTS; when a cloud engine is selected and there is no network, Speaker.effectiveEngine switches to local if a voice is installed.
+- sherpa-onnx comes from a Gradle task (fetchSherpa): jniLibs for arm64-v8a from the release tarball and Tts.kt from the same tag, into build/generated/sherpa. Version via -PSHERPA_VERSION (default 2.0.4); offline builds use -PSHERPA_DIR pointing at a folder with jniLibs/arm64-v8a and Tts.kt. Keep rules for com.k2fsa.sherpa.onnx are required because JNI reads fields by name.
+- Local LLM: LiteRT-LM (litertlm-android 0.18.0) behind LocalLlmRuntime/LocalLlm. A Target with providerId LOCAL_PROVIDER is added by ProviderManager according to the setting local_llm_mode (off, fallback, only). HybridTransport sends that provider to LocalLlm and everything else to OpenAiClient. Router.order puts the local target last, or first when Router.localFirst says there is no network; it is never picked as a hedge.
+- Models: Qwen3-0.6B.litertlm (586 MB, default for 4 GB phones, thinking disabled with /no_think) and gemma-4-E2B-it.litertlm (2.6 GB); a custom .litertlm can be imported. LocalPrompt compacts the system prompt (head and tail) and the history to about 2400 characters.
+- LiveSession.start preloads the local engines. Settings > Local AI (route local_ai) holds the mode, voices and models.
+- Not compiled or run on a device in the environment that wrote this; verify the Kotlin API names of sherpa-onnx and LiteRT-LM first if the build fails.

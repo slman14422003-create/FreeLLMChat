@@ -549,6 +549,15 @@ internal fun StreamItem(
             val compact = s.status != null
             val fx = fxOn()
             val cycle = rememberCycleLabel(if (hasImages) ScanLabels else ThinkLabels)
+            if (fx) {
+                StatusBlock(
+                    label = s.status ?: (if (!compact && !lastThought.isNullOrEmpty()) lastThought else null) ?: cycle,
+                    progress = s.progress,
+                    indeterminate = hasImages,
+                    stalled = stalledState.value,
+                    onTryOther = onNextModel
+                )
+            } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (fx) {
                     GlowStar(size = if (compact) 14.dp else 22.dp, spinning = true, halo = 1.6f)
@@ -610,6 +619,7 @@ internal fun StreamItem(
                         color = if (compact) cs.onSurfaceVariant.copy(alpha = 0.55f) else cs.onSurfaceVariant
                     )
                 }
+            }
             }
         }
         if (s.sources.isNotEmpty()) SourcesRow(s.sources)

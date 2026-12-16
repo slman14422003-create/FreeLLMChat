@@ -26,7 +26,7 @@ class SystemDictation(private val ctx: Context) : DictationEngine {
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { e.tryEmit(SpeechRecognizer.ERROR_CLIENT); return }
         val r = SpeechRecognizer.createSpeechRecognizer(ctx)
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onResults(b: Bundle?) { text(b)?.let { f.tryEmit(it) } }
+            override fun onResults(b: Bundle?) { f.tryEmit(text(b).orEmpty()) }
             override fun onPartialResults(b: Bundle?) { text(b)?.let { p.tryEmit(it) } }
             override fun onError(code: Int) { e.tryEmit(code) }
             override fun onRmsChanged(db: Float) { l.tryEmit(((db + 2f) / 12f).coerceIn(0f, 1f)) }

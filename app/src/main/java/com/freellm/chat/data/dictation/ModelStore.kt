@@ -21,7 +21,7 @@ object ModelStore {
     private const val SPACE_MARGIN = 50L shl 20
 
     const val CUSTOM = "CUSTOM"
-    const val DEFAULT = "BALANCED_Q"
+    const val DEFAULT = "ACCURATE_Q"
     private val MAGIC = byteArrayOf(0x6c, 0x6d, 0x67, 0x67)
 
     fun url(level: ModelLevel): String = BASE_URL + level.fileName

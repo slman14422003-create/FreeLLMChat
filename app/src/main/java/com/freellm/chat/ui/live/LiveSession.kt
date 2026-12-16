@@ -19,6 +19,7 @@ import com.freellm.chat.domain.TextChunker
 import com.freellm.chat.domain.ThinkSplit
 import com.freellm.chat.ui.Speaker
 import com.freellm.chat.ui.StreamUi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -54,8 +55,8 @@ class LiveSession(
     val muted: StateFlow<Boolean> = mutedFlow.asStateFlow()
 
     private val system = SystemDictation(app)
-    private var whisperName = "BALANCED_Q"
-    private var inputMode = "system"
+    private var whisperName = "ACCURATE_Q"
+    private var inputMode = "offline"
     private val offline = WhisperDictation { app.whisper.resolve(whisperName) }
     private var active: DictationEngine = system
     private var engineOn = false
@@ -70,17 +71,32 @@ class LiveSession(
     private var replyJob: Job? = null
     private var restartJob: Job? = null
     private var watchdog: Job? = null
+    private var lastEvent = 0L
 
     fun start() {
         if (started) return
         started = true
         scope.launch { app.settings.whisperModel.collect { whisperName = it } }
         scope.launch { app.settings.voiceInput.collect { inputMode = it } }
+        scope.launch { runCatching { app.localAi.preload(app.settings.voiceEngine.first()) } }
         for (e in listOf<DictationEngine>(system, offline)) {
             scope.launch { e.partial.collect { if (e === active) onPartial(it) } }
             scope.launch { e.final.collect { if (e === active) onFinal(it) } }
             scope.launch { e.error.collect { if (e === active) onError(it) } }
             scope.launch { e.level.collect { if (e === active) onLevel(it) } }
+        }
+        scope.launch {
+            while (started) {
+                delay(2000)
+                val st = stateFlow.value
+                if (mutedFlow.value || (st != LiveState.Listening && st != LiveState.Speaking)) continue
+                if (engineOn && SystemClock.elapsedRealtime() - lastEvent > STALL_MS) {
+                    stopEngine()
+                    restartSoon()
+                } else if (!engineOn && restartJob?.isActive != true) {
+                    restartSoon()
+                }
+            }
         }
         speaker.onQueuedStart = { s ->
             captionFlow.value = s
@@ -135,6 +151,7 @@ class LiveSession(
         if (mutedFlow.value || engineOn || !started) return
         active = pickEngine()
         engineOn = true
+        lastEvent = SystemClock.elapsedRealtime()
         silence.reset()
         active.start(langTag())
     }
@@ -146,25 +163,31 @@ class LiveSession(
         levelFlow.value = 0f
     }
 
-    private fun restartSoon() {
+    private fun restartSoon(delayMs: Long = 250L) {
         restartJob?.cancel()
         restartJob = scope.launch {
-            delay(250)
+            delay(delayMs)
             val s = stateFlow.value
             if (started && (s == LiveState.Listening || s == LiveState.Speaking)) startEngine()
         }
     }
 
-    private fun beginListening() {
+    private fun beginListening(fresh: Boolean = false) {
         replyFinished = false
         bargeSince = -1L
         stateFlow.value = LiveState.Listening
         captionFlow.value = ""
         silence.reset()
-        startEngine()
+        if (fresh) {
+            stopEngine()
+            restartSoon(400L)
+        } else {
+            startEngine()
+        }
     }
 
     private fun onPartial(text: String) {
+        lastEvent = SystemClock.elapsedRealtime()
         failures = 0
         when (stateFlow.value) {
             LiveState.Listening -> captionFlow.value = text
@@ -182,6 +205,7 @@ class LiveSession(
     }
 
     private fun onFinal(text: String) {
+        lastEvent = SystemClock.elapsedRealtime()
         engineOn = false
         levelFlow.value = 0f
         when (stateFlow.value) {
@@ -192,10 +216,16 @@ class LiveSession(
     }
 
     private fun onError(code: Int) {
+        lastEvent = SystemClock.elapsedRealtime()
         engineOn = false
         levelFlow.value = 0f
         val s = stateFlow.value
         if (s != LiveState.Listening && s != LiveState.Speaking) return
+        if (code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+            stopEngine()
+            restartSoon(700L)
+            return
+        }
         if (code != SpeechRecognizer.ERROR_NO_MATCH && code != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
             failures++
             if (failures >= 5) {
@@ -208,6 +238,7 @@ class LiveSession(
 
     private fun onLevel(level: Float) {
         val now = SystemClock.elapsedRealtime()
+        lastEvent = now
         levelFlow.value = level
         when (stateFlow.value) {
             LiveState.Listening -> if (silence.update(level, now)) active.stop()
@@ -295,12 +326,13 @@ class LiveSession(
 
     private fun afterSpeech() {
         watchdog?.cancel()
-        beginListening()
+        beginListening(fresh = true)
     }
 
     private companion object {
         const val BARGE_LEVEL = 0.92f
         const val BARGE_HOLD_MS = 900L
         const val MIN_BARGE_CHARS = 4
+        const val STALL_MS = 6000L
     }
 }

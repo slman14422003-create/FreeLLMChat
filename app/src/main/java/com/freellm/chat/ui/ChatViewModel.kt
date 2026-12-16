@@ -274,11 +274,11 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
             val learnable = BrainPolicy.canLearn(q, m.content, qPos + 1, QuestionClassifier.needsFresh(q))
             if (good) {
                 if (learnable) brain.learn(q, m.content)?.let { brain.feedback(it.id, true) }
-                notice.value = app.getString(R.string.brain_thanks)
+                notice.value = app.localized().getString(R.string.brain_thanks)
             } else {
                 brain.forgetQuestion(q)
                 repo.cacheForget(LocalBrain.normalize(q))
-                notice.value = app.getString(R.string.brain_forgot)
+                notice.value = app.localized().getString(R.string.brain_forgot)
             }
             app.brainStore.save()
         }
@@ -375,7 +375,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         val k1 = sel1.removePrefix("PIN:")
         val k2 = sel2.removePrefix("PIN:")
         if (k1 == k2) {
-            notice.value = app.getString(R.string.compare_need_two)
+            notice.value = app.localized().getString(R.string.compare_need_two)
             return
         }
         compareJob?.cancel()
@@ -387,7 +387,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
             val stored = repo.messagesOnce(cid).filter { it.role == "user" || it.role == "assistant" }
             val lastIdx = stored.indexOfLast { it.role == "user" }
             if (lastIdx < 0) {
-                notice.value = app.getString(R.string.compare_need_question)
+                notice.value = app.localized().getString(R.string.compare_need_question)
                 return@launch
             }
             val upTo = stored.subList(0, lastIdx + 1)
@@ -432,7 +432,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         val ui = compareUi.value ?: return
         val text = ui.merge?.text?.takeIf { it.isNotBlank() } ?: return
         dismissCompare()
-        saveChosen(ui, text, app.getString(R.string.compare_merged_name), app.getString(R.string.compare_merged_provider), null)
+        saveChosen(ui, text, app.localized().getString(R.string.compare_merged_name), app.localized().getString(R.string.compare_merged_provider), null)
     }
 
     fun dismissCompare() {
@@ -453,13 +453,13 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     modelName = modelName,
                     providerName = providerName,
                     modelKey = modelKey,
-                    notes = app.getString(R.string.compare_chosen_note),
+                    notes = app.localized().getString(R.string.compare_chosen_note),
                     createdAt = System.currentTimeMillis()
                 )
             )
             brain.learn(ui.question, text)?.let { brain.feedback(it.id, true) }
             app.brainStore.save()
-            notice.value = app.getString(R.string.compare_saved)
+            notice.value = app.localized().getString(R.string.compare_saved)
         }
     }
 
@@ -489,7 +489,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                 for (u in uris.take(MAX_PENDING)) {
                     val a = app.attachments.importImage(u)
                     if (a != null) addPending(com.freellm.chat.data.ImportResult(listOf(a)))
-                    else notice.value = app.getString(R.string.attach_unsupported)
+                    else notice.value = app.localized().getString(R.string.attach_unsupported)
                 }
             } finally {
                 importing.value = false
@@ -504,9 +504,9 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                 addPending(
                     app.attachments.importFile(
                         uri,
-                        app.getString(R.string.attach_no_text),
-                        app.getString(R.string.attach_unsupported),
-                        app.getString(R.string.attach_scanned)
+                        app.localized().getString(R.string.attach_no_text),
+                        app.localized().getString(R.string.attach_unsupported),
+                        app.localized().getString(R.string.attach_scanned)
                     )
                 )
             } finally {
@@ -519,7 +519,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         viewModelScope.launch(com.freellm.chat.data.CrashLog.guard) {
             importing.value = true
             try {
-                addPending(app.attachments.importPdfAsImages(uri, app.getString(R.string.attach_unsupported)))
+                addPending(app.attachments.importPdfAsImages(uri, app.localized().getString(R.string.attach_unsupported)))
             } finally {
                 importing.value = false
             }
@@ -544,7 +544,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     false
                 }
             }
-            notice.value = app.getString(if (ok) R.string.pdf_saved else R.string.pdf_failed)
+            notice.value = app.localized().getString(if (ok) R.string.pdf_saved else R.string.pdf_failed)
         }
     }
 
@@ -556,8 +556,8 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                         it.title.ifBlank { com.freellm.chat.data.CardText.host(it.url) }
                     }
                     val bmp = com.freellm.chat.data.ShareCard.render(
-                        m.content, srcs, app.getString(R.string.share_card_app),
-                        app.getString(R.string.share_card_sources), rtl, dark
+                        m.content, srcs, app.localized().getString(R.string.share_card_app),
+                        app.localized().getString(R.string.share_card_sources), rtl, dark
                     )
                     val out = app.contentResolver.openOutputStream(uri) ?: return@withContext false
                     out.use { com.freellm.chat.data.ShareCard.write(bmp, it) }
@@ -565,7 +565,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     false
                 }
             }
-            if (!ok) notice.value = app.getString(R.string.share_card_failed)
+            if (!ok) notice.value = app.localized().getString(R.string.share_card_failed)
             done(ok)
         }
     }
@@ -582,7 +582,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     false
                 }
             }
-            notice.value = app.getString(if (ok) R.string.file_saved else R.string.file_save_failed)
+            notice.value = app.localized().getString(if (ok) R.string.file_saved else R.string.file_save_failed)
             done(ok)
         }
     }
@@ -605,7 +605,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     false
                 }
             }
-            notice.value = if (ok) app.getString(R.string.zip_saved, count) else app.getString(R.string.zip_failed)
+            notice.value = if (ok) app.localized().getString(R.string.zip_saved, count) else app.localized().getString(R.string.zip_failed)
             done(ok)
         }
     }
@@ -658,7 +658,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         val atts = pending.value
         if ((t0.isEmpty() && atts.isEmpty()) || generating || importing.value) return false
         val t = if (t0.isEmpty()) {
-            app.getString(if (atts.any { it.isImage }) R.string.default_prompt_image else R.string.default_prompt_file)
+            app.localized().getString(if (atts.any { it.isImage }) R.string.default_prompt_image else R.string.default_prompt_file)
         } else t0
         pending.value = emptyList()
         app.warmUp()
@@ -797,7 +797,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     stream.value = StreamUi(error = lastError, pinnedFailure = lastPinned)
                     break
                 }
-                notice.value = app.getString(R.string.auto_resume_notice, tries)
+                notice.value = app.localized().getString(R.string.auto_resume_notice, tries)
                 stream.value = StreamUi(active = true)
                 lastError = null
                 lastNoResume = false
@@ -821,7 +821,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
             val review = com.freellm.chat.domain.ProjectCheck.review(last.content)
             if (review.files.isEmpty() || review.issues.isEmpty()) return
             tries++
-            notice.value = app.getString(R.string.project_fixing, tries)
+            notice.value = app.localized().getString(R.string.project_fixing, tries)
             stream.value = StreamUi(active = true, continuingId = last.id)
             generate(cid, null, last, com.freellm.chat.domain.ProjectCheck.fixPrompt(review.issues))
         }
@@ -867,7 +867,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                         modelName = hit.modelName,
                         providerName = hit.providerName,
                         modelKey = null,
-                        notes = app.getString(R.string.cache_note),
+                        notes = app.localized().getString(R.string.cache_note),
                         createdAt = System.currentTimeMillis()
                     )
                 )
@@ -889,10 +889,10 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                 conversationId = cid,
                 role = "assistant",
                 content = fb.entry.answer,
-                modelName = app.getString(R.string.local_brain_name),
-                providerName = app.getString(R.string.local_brain_provider),
+                modelName = app.localized().getString(R.string.local_brain_name),
+                providerName = app.localized().getString(R.string.local_brain_provider),
                 modelKey = null,
-                notes = app.getString(R.string.local_fallback_note, (fb.similarity * 100).toInt()),
+                notes = app.localized().getString(R.string.local_fallback_note, (fb.similarity * 100).toInt()),
                 createdAt = System.currentTimeMillis()
             )
         )
@@ -968,14 +968,14 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         if (lastImageCount > 0) {
             stream.value = StreamUi(
                 active = true, continuingId = cont?.id,
-                status = app.getString(R.string.image_prep, 0, lastImageCount), progress = IMAGE_PREP_START
+                status = app.localized().getString(R.string.image_prep, 0, lastImageCount), progress = IMAGE_PREP_START
             )
         }
         var history = toChat(windowed, lastUserId, g.smartAttachments) { done, total ->
             if (total > 0) {
                 stream.value = StreamUi(
                     active = true, continuingId = cont?.id,
-                    status = app.getString(R.string.image_prep, done, total),
+                    status = app.localized().getString(R.string.image_prep, done, total),
                     progress = IMAGE_PREP_START + (IMAGE_PREP_END - IMAGE_PREP_START) * done / total
                 )
             }
@@ -1082,7 +1082,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     }
                 }
                 if (mandatoryNow) {
-                    stream.value = StreamUi(active = true, status = app.getString(R.string.searching_web))
+                    stream.value = StreamUi(active = true, status = app.localized().getString(R.string.searching_web))
                     mandatorySearch = viewModelScope.async(kotlinx.coroutines.Dispatchers.IO) {
                         app.webSearch.run(
                             prov, limit, lastUser, all, QueryBuilder.isTechnical(lastUser, cls.type),
@@ -1131,7 +1131,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         history = HistoryImages.prepare(
             history,
             HistoryImages.keep(needsVision, visionPool.map { it.model.vision }),
-            app.getString(R.string.history_image_placeholder)
+            app.localized().getString(R.string.history_image_placeholder)
         ).toMutableList()
         val hint = if (adaptive || saver) kind.hint else ""
         val deep = if ((g.deepThink || (smart && adaptive && cls.difficulty == Difficulty.HARD)) && kind != TaskKind.QUICK) DEEP_THINK_PROMPT else ""
@@ -1152,14 +1152,14 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
             } else {
                 bundle = out.bundle
                 if (bundle == null) {
-                    searchNote = app.getString(
+                    searchNote = app.localized().getString(
                         if (out.error != null) R.string.search_failed_note else R.string.search_none_note
                     )
                     if (out.error?.kind == com.freellm.chat.domain.ErrorKind.AUTH) {
-                        notice.value = app.getString(R.string.search_key_rejected)
+                        notice.value = app.localized().getString(R.string.search_key_rejected)
                     }
                     if (out.error?.kind == com.freellm.chat.domain.ErrorKind.POLICY) {
-                        notice.value = app.getString(R.string.local_search_blocked)
+                        notice.value = app.localized().getString(R.string.local_search_blocked)
                     }
                 }
             }
@@ -1226,9 +1226,9 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                 progressNow = minOf(IMAGE_WAIT_CAP, base + waited / IMAGE_WAIT_SPAN_MS * (IMAGE_WAIT_CAP - base))
             }
             attemptStatus = when {
-                curAttemptNo > 1 -> app.getString(R.string.attempt_next, at.model.displayName, curAttemptNo)
-                needsVision && waited < IMAGE_SEND_MS -> app.getString(R.string.image_send, at.model.displayName)
-                needsVision -> app.getString(R.string.image_wait, at.model.displayName)
+                curAttemptNo > 1 -> app.localized().getString(R.string.attempt_next, at.model.displayName, curAttemptNo)
+                needsVision && waited < IMAGE_SEND_MS -> app.localized().getString(R.string.image_send, at.model.displayName)
+                needsVision -> app.localized().getString(R.string.image_wait, at.model.displayName)
                 else -> null
             }
         }
@@ -1266,7 +1266,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         val notes = mutableListOf<String>()
         searchNote?.let { notes.add(it) }
         if (adaptive) {
-            val label = app.getString(
+            val label = app.localized().getString(
                 when (kind) {
                     TaskKind.QUICK -> R.string.kind_quick
                     TaskKind.CODE -> R.string.kind_code
@@ -1275,11 +1275,11 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     TaskKind.GENERAL -> R.string.kind_general
                 }
             )
-            var note = app.getString(R.string.adaptive_note, label)
-            if (saved >= 40) note += " \u00B7 " + app.getString(R.string.tokens_saved, saved)
+            var note = app.localized().getString(R.string.adaptive_note, label)
+            if (saved >= 40) note += " \u00B7 " + app.localized().getString(R.string.tokens_saved, saved)
             notes.add(note)
         }
-        if (needsVision) notes.add(app.getString(R.string.vision_note))
+        if (needsVision) notes.add(app.localized().getString(R.string.vision_note))
         val hold = StringBuilder()
         var released = cont == null
         val tail = prefix.takeLast(TAIL_CHARS)
@@ -1313,7 +1313,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
         val events = if (toolSpecs.isEmpty()) router.stream(req) else app.toolRunner.stream(
             req, ToolContext(cid, lastUser, projectMode = projectMode, projectFiles = { withContext(kotlinx.coroutines.Dispatchers.IO) { app.workspace.files(cid) } }, projectPut = { list -> withContext(kotlinx.coroutines.Dispatchers.IO) { list.forEach { app.workspace.write(cid, it.path, it.content) } } }),
             { n ->
-                toolStatus = n?.let { app.getString(R.string.tool_running, it) }
+                toolStatus = n?.let { app.localized().getString(R.string.tool_running, it) }
                 push(true)
             },
             { st ->
@@ -1353,12 +1353,12 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                     is RouteEvent.Switched -> {
                         switches++
                         target = ev.target
-                        notes.add(app.getString(R.string.switched_to, ev.target.model.displayName))
-                        notice.value = app.getString(R.string.switched_notice)
+                        notes.add(app.localized().getString(R.string.switched_to, ev.target.model.displayName))
+                        notice.value = app.localized().getString(R.string.switched_notice)
                         push(true)
                     }
                     is RouteEvent.NearLimit -> {
-                        notes.add(app.getString(R.string.budget_near, ev.target.providerName, ev.percent))
+                        notes.add(app.localized().getString(R.string.budget_near, ev.target.providerName, ev.percent))
                         push(true)
                     }
                     is RouteEvent.Restart -> {
@@ -1370,12 +1370,12 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                         val name = all.firstOrNull { it.providerId == ev.providerId }?.providerName ?: ev.providerId
                         val keyCount = withContext(kotlinx.coroutines.Dispatchers.IO) { manager.keysOf(ev.providerId.substringBefore('#')).size }
                         if (ev.code == 403) {
-                            if (ev.repeated) notice.value = app.getString(R.string.provider_cooling_notice, name)
+                            if (ev.repeated) notice.value = app.localized().getString(R.string.provider_cooling_notice, name)
                         } else if (keyCount > 1) {
-                            notice.value = app.getString(R.string.key_rejected_notice, name)
+                            notice.value = app.localized().getString(R.string.key_rejected_notice, name)
                         } else {
                             if ('#' !in ev.providerId) manager.markFailed(ev.providerId)
-                            notice.value = app.getString(R.string.provider_disabled_notice, name)
+                            notice.value = app.localized().getString(R.string.provider_disabled_notice, name)
                         }
                     }
                     is RouteEvent.Done -> {
@@ -1384,7 +1384,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                         push(true)
                     }
                     is RouteEvent.Failed -> {
-                        error = app.failureText(ev)
+                        error = app.localized().failureText(ev)
                         noResume = ResumePolicy.skip(ev.kind, ev.reasons)
                         pinnedFailure = ev.pinned
                     }
@@ -1395,7 +1395,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
             pushHook = null
             withContext(NonCancellable) {
                 if (toolSteps.any { it.project && it.ok }) {
-                    notes.add(app.getString(R.string.project_note, withContext(kotlinx.coroutines.Dispatchers.IO) { app.workspace.count(cid) }))
+                    notes.add(app.localized().getString(R.string.project_note, withContext(kotlinx.coroutines.Dispatchers.IO) { app.workspace.count(cid) }))
                 }
                 if (!released && hold.isNotEmpty()) {
                     val rest = Overlap.strip(tail, hold.toString())
@@ -1404,7 +1404,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                 val finalText = text.toString()
                 val t = target
                 val cutNow = error != null && finalText.length > prefix.length
-                val cutLabel = app.getString(R.string.reply_cut_off)
+                val cutLabel = app.localized().getString(R.string.reply_cut_off)
                 var lateSources: List<StoredSource> = emptyList()
                 val late = lateSearch
                 if (late != null) {
@@ -1422,7 +1422,7 @@ class ChatViewModel(private val app: FreeLlmApp) : ViewModel() {
                         val allNotes = buildList {
                             com.freellm.chat.domain.CutMark.strip(cont.notes)?.let { add(it) }
                             addAll(notes)
-                            if (changed) add(app.getString(R.string.continued_by, t.model.displayName))
+                            if (changed) add(app.localized().getString(R.string.continued_by, t.model.displayName))
                         }.let { com.freellm.chat.domain.CutMark.add(it, cutLabel, cutNow) }.joinToString("\n").ifEmpty { null }
                         repo.updateAssistant(
                             id = cont.id,

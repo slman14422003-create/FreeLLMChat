@@ -112,6 +112,9 @@ class SettingsStore(context: Context) {
         val VOICE_GEMINI_MODEL = stringPreferencesKey("voice_gemini_model")
         val VOICE_AZURE_REGION = stringPreferencesKey("voice_azure_region")
         val VOICE_AZURE_VOICE = stringPreferencesKey("voice_azure_voice")
+        val VOICE_LOCAL_VOICE = stringPreferencesKey("voice_local_voice")
+        val LOCAL_LLM_MODE = stringPreferencesKey("local_llm_mode")
+        val LOCAL_LLM_MODEL = stringPreferencesKey("local_llm_model")
     }
 
     private val data: Flow<Preferences> = ds.data.catch { emit(emptyPreferences()) }
@@ -211,7 +214,7 @@ class SettingsStore(context: Context) {
             if (i > 0) e.substring(0, i) to e.substring(i + 1) else null
         }.toMap()
 
-    val voiceInput: Flow<String> = data.map { it[K.VOICE] ?: "system" }.distinctUntilChanged()
+    val voiceInput: Flow<String> = data.map { it[K.VOICE] ?: "offline" }.distinctUntilChanged()
 
     suspend fun setVoiceInput(v: String) {
         ds.edit { it[K.VOICE] = v }
@@ -221,6 +224,24 @@ class SettingsStore(context: Context) {
 
     suspend fun setVoiceEngine(v: String) {
         ds.edit { it[K.VOICE_ENGINE] = v }
+    }
+
+    val voiceLocalVoice: Flow<String> = data.map { it[K.VOICE_LOCAL_VOICE] ?: "kareem" }.distinctUntilChanged()
+
+    suspend fun setVoiceLocalVoice(v: String) {
+        ds.edit { it[K.VOICE_LOCAL_VOICE] = v }
+    }
+
+    val localLlmMode: Flow<String> = data.map { it[K.LOCAL_LLM_MODE] ?: "fallback" }.distinctUntilChanged()
+
+    suspend fun setLocalLlmMode(v: String) {
+        ds.edit { it[K.LOCAL_LLM_MODE] = v }
+    }
+
+    val localLlmModel: Flow<String> = data.map { it[K.LOCAL_LLM_MODEL] ?: "qwen3_06b" }.distinctUntilChanged()
+
+    suspend fun setLocalLlmModel(v: String) {
+        ds.edit { it[K.LOCAL_LLM_MODEL] = v }
     }
 
     val voicePreload: Flow<String> = data.map { it[K.VOICE_PRELOAD] ?: "auto" }.distinctUntilChanged()
@@ -289,7 +310,7 @@ class SettingsStore(context: Context) {
         ds.edit { it[K.VOICE_AZURE_VOICE] = v }
     }
 
-    val whisperModel: Flow<String> = data.map { it[K.WHISPER_MODEL] ?: "BALANCED_Q" }.distinctUntilChanged()
+    val whisperModel: Flow<String> = data.map { it[K.WHISPER_MODEL] ?: "ACCURATE_Q" }.distinctUntilChanged()
 
     suspend fun setWhisperModel(v: String) {
         ds.edit { it[K.WHISPER_MODEL] = v }

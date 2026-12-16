@@ -112,7 +112,7 @@ private fun MainNav(app: FreeLlmApp) {
             route == "tour" -> "about"
             route == "about" -> "settings"
             route == "voice_engine" -> voiceFrom
-            route == "providers" || route == "usage" || route == "brain" || route == "search" || route == "tools" || route == "diag" || route == "health" || route == "whisper" -> "settings"
+            route == "providers" || route == "usage" || route == "brain" || route == "search" || route == "tools" || route == "diag" || route == "health" || route == "whisper" || route == "local_ai" -> "settings"
             else -> "chat"
         }
     }
@@ -168,6 +168,7 @@ private fun MainNav(app: FreeLlmApp) {
                 onDiag = { route = "diag" },
                 onHealth = { route = "health" },
                 onWhisper = { route = "whisper" },
+                onLocalAi = { route = "local_ai" },
                 onVoiceEngine = {
                     voiceFrom = "settings"
                     route = "voice_engine"
@@ -201,6 +202,7 @@ private fun MainNav(app: FreeLlmApp) {
             r == "diag" -> DiagnosticsScreen(app = app, onBack = { route = "settings" })
             r == "health" -> ModelHealthScreen(app = app, onBack = { route = "settings" })
             r == "whisper" -> WhisperSettingsScreen(app = app, onBack = { route = "settings" })
+            r == "local_ai" -> LocalAiScreen(app = app, onBack = { route = "settings" })
             r == "voice_engine" -> VoiceEngineScreen(onBack = { route = voiceFrom })
             r.startsWith("provider:") -> ProviderWizardScreen(
                 app = app,
@@ -219,6 +221,6 @@ private fun MainNav(app: FreeLlmApp) {
 private fun depthOf(r: String): Int = when {
     r == "chat" -> 0
     r == "settings" || r == "live" -> 1
-    r == "providers" || r == "usage" || r == "brain" || r == "about" || r == "search" || r == "tools" || r == "diag" || r == "health" || r == "whisper" || r == "voice_engine" -> 2
+    r == "providers" || r == "usage" || r == "brain" || r == "about" || r == "search" || r == "tools" || r == "diag" || r == "health" || r == "whisper" || r == "local_ai" || r == "voice_engine" -> 2
     else -> 3
 }

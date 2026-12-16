@@ -25,6 +25,47 @@ if (isReleaseTask && modelsUrl.contains("OWNER/REPO")) {
 
 val appVersionCode: Int = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 1
 
+val sherpaVersion: String = (project.findProperty("SHERPA_VERSION") as String?)?.takeIf { it.isNotBlank() } ?: "2.0.4"
+val sherpaLocalDir: String? = (project.findProperty("SHERPA_DIR") as String?)?.takeIf { it.isNotBlank() }
+val sherpaOut = layout.buildDirectory.dir("generated/sherpa")
+
+val fetchSherpa by tasks.registering {
+    val outDir = sherpaOut
+    val version = sherpaVersion
+    val localDir = sherpaLocalDir
+    inputs.property("version", version)
+    inputs.property("localDir", localDir ?: "")
+    outputs.dir(outDir)
+    doLast {
+        val root = outDir.get().asFile
+        val jni = File(root, "jniLibs/arm64-v8a")
+        val kt = File(root, "kotlin")
+        jni.mkdirs()
+        kt.mkdirs()
+        if (localDir != null) {
+            val src = File(localDir)
+            File(src, "jniLibs/arm64-v8a").listFiles()?.filter { it.extension == "so" }?.forEach { it.copyTo(File(jni, it.name), overwrite = true) }
+            File(src, "Tts.kt").copyTo(File(kt, "Tts.kt"), overwrite = true)
+        } else {
+            fun download(url: String, dest: File) {
+                java.net.URL(url).openStream().use { input -> dest.outputStream().use { out -> input.copyTo(out) } }
+            }
+            val tar = File(temporaryDir, "sherpa-android.tar.bz2")
+            download("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$version/sherpa-onnx-v$version-android.tar.bz2", tar)
+            project.copy {
+                from(project.tarTree(project.resources.bzip2(tar)))
+                include("**/arm64-v8a/*.so")
+                into(jni)
+                eachFile { relativePath = org.gradle.api.file.RelativePath(true, name) }
+                includeEmptyDirs = false
+            }
+            download("https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v$version/sherpa-onnx/kotlin-api/Tts.kt", File(kt, "Tts.kt"))
+        }
+        check(File(jni, "libsherpa-onnx-jni.so").isFile) { "libsherpa-onnx-jni.so missing after sherpa fetch" }
+        check(File(kt, "Tts.kt").isFile) { "Tts.kt missing after sherpa fetch" }
+    }
+}
+
 val healthSeedDir = layout.buildDirectory.dir("generated/healthSeed")
 val copyHealthSeed by tasks.registering(Copy::class) {
     from(rootProject.file("tools/health.json"))
@@ -63,6 +104,8 @@ android {
     }
 
     sourceSets["main"].assets.srcDir(healthSeedDir)
+    sourceSets["main"].java.srcDir(sherpaOut.map { it.dir("kotlin") })
+    sourceSets["main"].jniLibs.srcDir(sherpaOut.map { it.dir("jniLibs") })
 
     if (System.getenv("REQUIRE_RELEASE_SIGNING") == "1" && !useEnvKs) {
         throw GradleException("Release signing is required but keystore secrets are missing")
@@ -160,6 +203,8 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.highlights)
     implementation(libs.mxparser)
+    implementation(libs.litertlm)
+    implementation(libs.commons.compress)
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
@@ -181,6 +226,8 @@ dependencies {
 tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(copyHealthSeed)
 }
+
+tasks.named("preBuild") { dependsOn(fetchSherpa) }
 
 tasks.withType<Test>().configureEach {
     timeout.set(Duration.ofMinutes(8))

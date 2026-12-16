@@ -20,8 +20,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -53,11 +55,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -490,5 +495,82 @@ fun SwitchChip(model: String, provider: String) {
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+fun Modifier.textShimmer(): Modifier = composed {
+    val t = rememberInfiniteTransition(label = "textShimmer")
+    val x = t.motionFloat(
+        -0.4f, 1.4f,
+        infiniteRepeatable(tween(1700, easing = LinearEasing)),
+        label = "textShimmerX"
+    )
+    val hi = MaterialTheme.colorScheme.onSurface
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+        drawContent()
+        val w = size.width
+        drawRect(
+            Brush.horizontalGradient(
+                listOf(Color.Transparent, hi, Color.Transparent),
+                startX = w * (x.value - 0.25f),
+                endX = w * (x.value + 0.25f)
+            ),
+            blendMode = BlendMode.SrcAtop
+        )
+    }
+}
+
+@Composable
+fun ActionPill(text: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(cs.surfaceContainerHighest)
+            .bounceClick(onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = cs.primary
+    )
+}
+
+@Composable
+fun StatusBlock(label: String, progress: Float?, indeterminate: Boolean, stalled: Boolean, onTryOther: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlowStar(size = 16.dp, spinning = true, halo = 1.5f)
+            Spacer(Modifier.width(10.dp))
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = swapTransition(true),
+                modifier = Modifier.weight(1f, fill = false),
+                label = "statusLabel"
+            ) { l ->
+                Text(
+                    l,
+                    Modifier.textShimmer(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (progress != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GradientProgress(Modifier.width(140.dp), progress)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    (progress.coerceIn(0f, 1f) * 100).toInt().toString() + "%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant
+                )
+            }
+        } else if (indeterminate) {
+            GradientProgress(Modifier.width(140.dp))
+        }
+        if (stalled) ActionPill(stringResource(R.string.chat_try_other), onTryOther)
     }
 }

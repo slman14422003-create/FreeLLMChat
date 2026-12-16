@@ -168,7 +168,6 @@ internal fun EmptyState(hasProviders: Boolean, onProviders: () -> Unit, onSugges
     Column(
         Modifier
             .fillMaxSize()
-            .calmGradient()
             .padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally

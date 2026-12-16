@@ -495,9 +495,16 @@ fun ChatScreen(vm: ChatViewModel, onSettings: () -> Unit, onProviders: () -> Uni
                 }
             )
         }
+    val chatEmpty = messages.isEmpty() && s == null && !pendingReq
     val main: @Composable () -> Unit = {
+      Box(
+        Modifier
+            .fillMaxSize()
+            .background(cs.background)
+            .then(if (chatEmpty) Modifier.calmGradient() else Modifier)
+      ) {
         Scaffold(
-            containerColor = cs.background,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
@@ -693,6 +700,7 @@ fun ChatScreen(vm: ChatViewModel, onSettings: () -> Unit, onProviders: () -> Uni
                 )
             }
         }
+      }
     }
     if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) {
         androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
@@ -769,7 +777,6 @@ private fun ChatTopBar(active: Boolean, label: String, onMenu: () -> Unit, onMod
     Row(
         Modifier
             .fillMaxWidth()
-            .background(cs.background)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             .height(52.dp),

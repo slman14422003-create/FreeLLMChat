@@ -12,6 +12,8 @@ import com.freellm.chat.data.voice.CloudSpeaker
 import com.freellm.chat.data.voice.AzureTts
 import com.freellm.chat.data.voice.CloudTts
 import com.freellm.chat.data.voice.GeminiTts
+import com.freellm.chat.data.voice.LocalTts
+import com.freellm.chat.data.local.LocalTtsRuntime
 import com.freellm.chat.data.voice.TtsException
 import com.freellm.chat.domain.SpeechText
 import com.freellm.chat.domain.TextChunker
@@ -32,6 +34,7 @@ class Speaker(ctx: Context) {
     @Volatile private var geminiModel = "gemini-3.8-flash-lite-tts"
     @Volatile private var azureRegion = "westeurope"
     @Volatile private var azureVoice = "ar-SY-AmanyNeural"
+    @Volatile private var localVoice = "kareem"
 
     private val queue = java.util.concurrent.ConcurrentLinkedQueue<String>()
     private val queuedPending = java.util.concurrent.atomic.AtomicInteger(0)
@@ -62,6 +65,7 @@ class Speaker(ctx: Context) {
         app.appScope.launch { app.settings.voiceGeminiModel.collect { geminiModel = it } }
         app.appScope.launch { app.settings.voiceAzureRegion.collect { azureRegion = it } }
         app.appScope.launch { app.settings.voiceAzureVoice.collect { azureVoice = it } }
+        app.appScope.launch { app.settings.voiceLocalVoice.collect { localVoice = it } }
     }
 
     private fun ended() {
@@ -85,8 +89,8 @@ class Speaker(ctx: Context) {
         val next = queue.poll() ?: return
         queuedBusy = true
         onQueuedStart?.invoke(next)
-        val name = engineName
-        val engine = if (keyMissing(name)) null else engineFor(name)
+        val name = effectiveEngine()
+        val engine = if (keyMissing(name) || !canSpeakWith(name, next)) null else engineFor(name)
         if (engine == null) {
             speakSystemQueued(next)
             return
@@ -143,7 +147,16 @@ class Speaker(ctx: Context) {
 
     private fun azureKey(): String = app.secrets.extra("voice_azure_key").orEmpty()
 
+    private fun effectiveEngine(): String {
+        val n = engineName
+        val cloudName = n == "gemini" || n == "azure" || n == "edge"
+        return if (cloudName && app.netState.network == null && app.localAi.voices.anyInstalled()) "local" else n
+    }
+
+    private fun canSpeakWith(name: String, text: String): Boolean = name != "local" || SpeechText.isArabic(text)
+
     private fun engineFor(name: String): CloudTts? = when (name) {
+        "local" -> LocalTts(app.localAi.voices, { localVoice }, { 1.0f })
         "gemini" -> GeminiTts(app.http, { geminiKey() }, { geminiModel }, { geminiVoice })
         "azure" -> AzureTts(app.http, { azureKey() }, { azureRegion }, { azureVoice })
         else -> null
@@ -152,19 +165,25 @@ class Speaker(ctx: Context) {
     private fun keyMissing(name: String): Boolean = when (name) {
         "gemini" -> geminiKey().isBlank()
         "azure" -> azureKey().isBlank()
+        "local" -> !app.localAi.voices.anyInstalled() || !LocalTtsRuntime.available()
         else -> false
     }
 
     private fun window(engine: CloudTts): Int = when (preload) {
         "3", "6", "10" -> preload.toInt()
-        else -> if (engine.id == "gemini") 3 else 6
+        else -> when (engine.id) {
+            "gemini" -> 3
+            "local" -> 2
+            else -> 6
+        }
     }
 
-    private fun engineLabel(id: String): String = app.getString(
+    private fun engineLabel(id: String): String = app.localized().getString(
         when (id) {
             "edge" -> R.string.voice_engine_edge
             "gemini" -> R.string.voice_engine_gemini
             "azure" -> R.string.voice_engine_azure
+            "local" -> R.string.voice_engine_local
             else -> R.string.voice_engine_system
         }
     )
@@ -172,10 +191,10 @@ class Speaker(ctx: Context) {
     private fun errorText(engine: CloudTts, e: TtsException): String {
         val name = engineLabel(engine.id)
         return when {
-            e.code <= 0 -> app.getString(R.string.voice_err_network, name)
-            e.code == 429 -> app.getString(R.string.voice_err_quota, name)
-            e.code == 401 || e.code == 403 -> app.getString(R.string.voice_err_key, name)
-            else -> app.getString(R.string.voice_err_unknown, name)
+            e.code <= 0 -> app.localized().getString(R.string.voice_err_network, name)
+            e.code == 429 -> app.localized().getString(R.string.voice_err_quota, name)
+            e.code == 401 || e.code == 403 -> app.localized().getString(R.string.voice_err_key, name)
+            else -> app.localized().getString(R.string.voice_err_unknown, name)
         }
     }
 
@@ -196,12 +215,13 @@ class Speaker(ctx: Context) {
             stop()
             return false
         }
-        val name = engineName
-        val engine = if (keyMissing(name)) null else engineFor(name)
+        val name = effectiveEngine()
+        val engine = if (keyMissing(name) || !canSpeakWith(name, text)) null else engineFor(name)
         if (engine == null) {
             if (keyMissing(name)) {
                 val label = engineLabel(name)
-                main.post { Toast.makeText(app, app.getString(R.string.voice_err_key, label), Toast.LENGTH_LONG).show() }
+                val msg = if (name == "local") app.localized().getString(R.string.voice_err_local_missing) else app.localized().getString(R.string.voice_err_key, label)
+                main.post { Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
             }
             if (!ready) return false
             val plain = SpeechText.plain(text)

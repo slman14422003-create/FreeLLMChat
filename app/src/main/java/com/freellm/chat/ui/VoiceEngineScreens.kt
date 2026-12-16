@@ -156,7 +156,8 @@ fun VoiceEngineScreen(onBack: () -> Unit) {
         "system" to stringResource(R.string.voice_engine_system),
         "edge" to stringResource(R.string.voice_engine_edge),
         "gemini" to stringResource(R.string.voice_engine_gemini),
-        "azure" to stringResource(R.string.voice_engine_azure)
+        "azure" to stringResource(R.string.voice_engine_azure),
+        "local" to stringResource(R.string.voice_engine_local)
     )
     val preloadOptions = listOf(
         "auto" to stringResource(R.string.vs_preload_auto),
