@@ -1,6 +1,5 @@
 {
   "runs": [
-    "2026-12-07",
     "2026-12-08",
     "2026-12-09",
     "2026-12-10",
@@ -13,7 +12,8 @@
     "2026-12-18",
     "2026-12-19",
     "2026-12-20",
-    "2026-12-21"
+    "2026-12-21",
+    "2026-12-22"
   ],
   "streaks": {
     "kilo/poolside/laguna-s-2.1:free": 3,
@@ -32,8 +32,8 @@
     "gemini/gemini-2.5-flash-lite"
   ],
   "latency": {
-    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": 2124,
-    "kilo/kilo-auto/free": 4081,
+    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": 1670,
+    "kilo/kilo-auto/free": 2896,
     "ovh/Qwen3.8-27B": 780,
     "ovh/gpt-oss-120b": 413,
     "ovh/Meta-Llama-3_3-70B-Instruct": 420,
@@ -44,8 +44,8 @@
     "llm7/codestral-latest": 400,
     "llm7/mistral-Nemo-Instruct-2407": 508,
     "llm7/nemotron-3-nano:30b": 3145,
-    "kilo/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": 582,
+    "kilo/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": 522,
     "ovh/Qwen3.5-397B-A17B": 828,
-    "kilo/openrouter/free": 774
+    "kilo/openrouter/free": 842
   }
 }
