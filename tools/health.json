@@ -1,6 +1,5 @@
 {
   "runs": [
-    "2026-12-09",
     "2026-12-10",
     "2026-12-11",
     "2026-12-12",
@@ -13,7 +12,8 @@
     "2026-12-20",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
   ],
   "streaks": {
     "kilo/poolside/laguna-s-2.1:free": 3,
@@ -21,7 +21,8 @@
     "kilo/cohere/north-mini-code:free": 3,
     "gemini/gemini-2.5-pro": 3,
     "gemini/gemini-2.5-flash": 3,
-    "gemini/gemini-2.5-flash-lite": 3
+    "gemini/gemini-2.5-flash-lite": 3,
+    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": 1
   },
   "dead": [
     "kilo/poolside/laguna-s-2.1:free",
@@ -32,20 +33,19 @@
     "gemini/gemini-2.5-flash-lite"
   ],
   "latency": {
-    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": 1589,
-    "kilo/kilo-auto/free": 2194,
-    "ovh/Qwen3.8-27B": 872,
-    "ovh/gpt-oss-120b": 385,
-    "ovh/Meta-Llama-3_3-70B-Instruct": 420,
-    "ovh/Mistral-Small-3.2-24B-Instruct-2506": 580,
-    "ovh/gpt-oss-20b": 267,
-    "llm7/gpt-oss:20b": 846,
+    "kilo/kilo-auto/free": 1958,
+    "ovh/Qwen3.8-27B": 955,
+    "ovh/gpt-oss-120b": 381,
+    "ovh/Meta-Llama-3_3-70B-Instruct": 388,
+    "ovh/Mistral-Small-3.2-24B-Instruct-2506": 465,
+    "ovh/gpt-oss-20b": 296,
+    "llm7/gpt-oss:20b": 836,
     "llm7/minimax-m2.7": 784,
     "llm7/codestral-latest": 400,
-    "llm7/mistral-Nemo-Instruct-2407": 674,
+    "llm7/mistral-Nemo-Instruct-2407": 770,
     "llm7/nemotron-3-nano:30b": 3145,
-    "kilo/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": 501,
-    "ovh/Qwen3.5-397B-A17B": 828,
-    "kilo/openrouter/free": 779
+    "kilo/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": 548,
+    "ovh/Qwen3.5-397B-A17B": 869,
+    "kilo/openrouter/free": 708
   }
 }
