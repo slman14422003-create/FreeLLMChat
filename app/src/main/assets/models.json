@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "providers": [
     {
       "id": "gemini",
@@ -536,23 +536,6 @@
       "caps": [
         "fast",
         "arabic"
-      ]
-    },
-    {
-      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "provider": "kilo",
-      "displayName": "Nemotron 3 Ultra (Kilo)",
-      "priority": 56,
-      "contextWindow": 1000000,
-      "modes": [
-        "smart"
-      ],
-      "vision": false,
-      "reasoning": false,
-      "trainsOnData": true,
-      "rph": 200,
-      "caps": [
-        "long_context"
       ]
     },
     {
